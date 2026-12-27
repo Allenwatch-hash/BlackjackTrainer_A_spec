@@ -8,7 +8,7 @@ import ProgressPanel from "./ProgressPanel";
 
 const moveChoices: Move[] = ["hit", "stand", "double", "split", "surrender"];
 const moveKeys: Record<string, Move> = { h: "hit", s: "stand", d: "double", p: "split", r: "surrender" };
-export const AUTO_ADVANCE_MS = 700;
+export const AUTO_ADVANCE_MS = 900;
 
 function createQuestion(progress: Progress, lastId?: string) {
   const item: DrillItem = itemsById.get(pickNext(progress, Date.now(), Math.random, lastId))!;
@@ -111,7 +111,7 @@ export default function App() {
         <div><span>Squares seen</span><strong>{Object.keys(progress.items).length}<i>/{drillItems.length}</i></strong></div>
       </div>
 
-      <section aria-label="Current hand" className="table-card" data-item={item.id}>
+      <section aria-label="Current hand" className={`table-card${correct ? " is-correct" : ""}`} data-item={item.id}>
         <div className="hand-group">
           <span className="hand-label">DEALER SHOWS</span>
           <div className="cards"><PlayingCard card={question.dealer} label="Dealer upcard" /></div>
@@ -127,7 +127,7 @@ export default function App() {
 
       <section aria-label="Your move" className="decision-area">
         <div aria-live="polite" className="verdict">
-          {correct && <p className="verdict-correct">✓ {answerLabel(decision.move)}</p>}
+          {correct && <p className="verdict-correct">✓ Correct</p>}
           {!answer && <p>What do you do?</p>}
         </div>
         {wrong ? (
@@ -142,7 +142,7 @@ export default function App() {
         ) : (
           <div className="move-grid">
             {moveChoices.map((move) => (
-              <button className={`move-button move-${move}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
+              <button className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
                 {answerLabel(move)}
               </button>
             ))}

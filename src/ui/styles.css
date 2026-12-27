@@ -474,3 +474,20 @@ button {
   .move-button { min-height: 48px; }
   .decision-area { min-height: 154px; }
 }
+
+.table-card.is-correct {
+  border-color: #3ecf75;
+  box-shadow: 0 0 18px #3ecf7555;
+}
+
+.verdict .verdict-correct {
+  color: #3ecf75;
+  font-size: 18px;
+}
+
+.move-button.is-correct:disabled {
+  opacity: 1;
+  border-color: #3ecf75;
+  background: #3ecf75;
+  color: #06210f;
+}
