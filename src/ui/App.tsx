@@ -8,14 +8,13 @@ import ProgressPanel from "./ProgressPanel";
 import { loadSound, playResult, saveSound } from "./sound";
 
 const moveChoices: Move[] = ["hit", "stand", "double", "split", "surrender"];
-// One hand is enough: the keys sit like the on-screen buttons, three on top and two below, with Space for next.
-// Left hand: A S D / Z X. Right hand: J K L / M and comma. The first letters H, P and R work too.
+// H, S, D, P, R are the letters lit on the buttons. A, Z, X and J, K, L, M, comma also work for one hand.
 const moveKeys: Record<string, Move> = {
-  a: "hit", s: "stand", d: "double", z: "split", x: "surrender",
+  h: "hit", s: "stand", d: "double", p: "split", r: "surrender",
+  a: "hit", z: "split", x: "surrender",
   j: "hit", k: "stand", l: "double", m: "split", ",": "surrender",
-  h: "hit", p: "split", r: "surrender",
 };
-const keyHints: Record<Move, string> = { hit: "A · J", stand: "S · K", double: "D · L", split: "Z · M", surrender: "X · ," };
+const hotLetter: Record<Move, string> = { hit: "h", stand: "s", double: "d", split: "p", surrender: "r" };
 export const AUTO_ADVANCE_MS = 450;
 /** A tap this soon after the chart opens is leftover spamming, not a request to move on. */
 export const MISS_GUARD_MS = 400;
@@ -38,6 +37,11 @@ function PlayingCard({ card, label }: { card: Card; label: string }) {
       <span>{card.rank}</span><span>{card.suit}</span>
     </div>
   );
+}
+
+function HotLabel({ text, letter }: { text: string; letter: string }) {
+  const at = text.toLowerCase().indexOf(letter);
+  return <>{text.slice(0, at)}<u className="hot">{text[at]}</u>{text.slice(at + 1)}</>;
 }
 
 export default function App() {
@@ -191,9 +195,8 @@ export default function App() {
         ) : (
           <div className="move-grid">
             {moveChoices.map((move) => (
-              <button className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
-                {answerLabel(move)}
-                <kbd aria-hidden="true">{keyHints[move]}</kbd>
+              <button aria-label={answerLabel(move)} className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
+                <HotLabel letter={hotLetter[move]} text={answerLabel(move)} />
               </button>
             ))}
           </div>

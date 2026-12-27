@@ -511,24 +511,10 @@ button {
   font-size: 12px;
 }
 
-/* Key hints only where there is a mouse, and so most likely a keyboard. */
-.move-button kbd {
-  display: none;
-}
-
-@media (hover: hover) and (pointer: fine) {
-  .move-button kbd {
-    display: block;
-    margin-top: 3px;
-    color: var(--muted);
-    font: 500 11px ui-monospace, monospace;
-  }
-}
-
-/* Sit flush with the bottom of the chart so rows don't peek out underneath. */
-.miss-bar {
-  bottom: calc(-16px - env(safe-area-inset-bottom));
-  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+.hot {
+  color: var(--orange);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 4px;
 }
 
 .sound-button {
