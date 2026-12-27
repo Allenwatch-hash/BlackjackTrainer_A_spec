@@ -560,3 +560,83 @@ button {
 @keyframes answer-flash {
   50% { background: #ff9a1f; border-color: #ff9a1f; }
 }
+
+.splash {
+  position: fixed;
+  inset: 0;
+  width: 100%;
+  display: grid;
+  place-items: center;
+  padding: 0;
+  border: 0;
+  background: #000;
+  color: #3dfc84;
+}
+
+.splash canvas {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0.45;
+}
+
+.splash-box {
+  position: relative;
+  width: min(320px, 86vw);
+  display: grid;
+  justify-items: center;
+  gap: 16px;
+  padding: 26px 20px;
+  border: 4px solid #1fbf5b;
+  background: #000;
+  box-shadow: 0 0 0 4px #000, 0 0 28px #1fbf5b55;
+}
+
+.floppy {
+  width: 112px;
+  height: 112px;
+}
+
+.pixel-text {
+  display: block;
+}
+
+.pixel-big {
+  width: 100%;
+}
+
+.pixel-small {
+  width: 82%;
+  color: #d8ffe4;
+}
+
+.load-bar {
+  width: 100%;
+  height: 16px;
+  padding: 2px;
+  border: 2px solid #1fbf5b;
+}
+
+/* Fills in ten chunky steps, like an old loader. */
+.load-bar i {
+  display: block;
+  height: 100%;
+  background: #3dfc84;
+  animation: load 2.3s steps(10, end) forwards;
+}
+
+@keyframes load {
+  from { width: 0; }
+  to { width: 100%; }
+}
+
+.splash-hint {
+  font: 11px ui-monospace, monospace;
+  letter-spacing: 0.14em;
+  color: #2f8f5b;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .load-bar i { animation: none; width: 100%; }
+}
