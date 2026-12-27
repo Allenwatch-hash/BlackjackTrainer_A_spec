@@ -580,33 +580,3 @@ button {
   min-height: 0;
   width: min(420px, 100%);
 }
-
-.splash-title {
-  width: min(260px, 70%);
-  display: grid;
-  justify-items: center;
-  gap: 10px;
-  opacity: 0;
-  animation: title-in 500ms ease-in 1.7s forwards;
-}
-
-.pixel-text {
-  display: block;
-}
-
-.pixel-big {
-  width: 100%;
-}
-
-.pixel-small {
-  width: 64%;
-  color: #d8ffe4;
-}
-
-@keyframes title-in {
-  to { opacity: 1; }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .splash-title { animation: none; opacity: 1; }
-}

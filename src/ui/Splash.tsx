@@ -3,43 +3,6 @@ import { basicStrategy, chartRows, type ChartAction } from "../data/basicStrateg
 
 export const SPLASH_MS = 3200;
 
-// A 5x7 pixel font, only the letters the splash needs. Drawn here so it works offline.
-const glyphs: Record<string, string> = {
-  A: "01110 10001 10001 11111 10001 10001 10001",
-  B: "11110 10001 10001 11110 10001 10001 11110",
-  C: "01111 10000 10000 10000 10000 10000 01111",
-  D: "11110 10001 10001 10001 10001 10001 11110",
-  E: "11111 10000 10000 11110 10000 10000 11111",
-  G: "01111 10000 10000 10011 10001 10001 01110",
-  H: "10001 10001 10001 11111 10001 10001 10001",
-  I: "11111 00100 00100 00100 00100 00100 11111",
-  J: "00111 00010 00010 00010 00010 10010 01100",
-  K: "10001 10010 10100 11000 10100 10010 10001",
-  L: "10000 10000 10000 10000 10000 10000 11111",
-  M: "10001 11011 10101 10101 10001 10001 10001",
-  N: "10001 11001 10101 10011 10001 10001 10001",
-  O: "01110 10001 10001 10001 10001 10001 01110",
-  P: "11110 10001 10001 11110 10000 10000 10000",
-  R: "11110 10001 10001 11110 10100 10010 10001",
-  S: "01111 10000 10000 01110 00001 00001 11110",
-  T: "11111 00100 00100 00100 00100 00100 00100",
-};
-
-/** One square path per lit pixel. */
-function pixels(rows: string[], lit: string, offsetX = 0): string {
-  return rows.flatMap((row, y) => [...row].map((cell, x) => (cell === lit ? `M${x + offsetX} ${y}h1v1h-1z` : ""))).join("");
-}
-
-function PixelText({ text, size }: { text: string; size: "big" | "small" }) {
-  const path = [...text].map((letter, index) => (glyphs[letter] ? pixels(glyphs[letter].split(" "), "1", index * 6) : "")).join("");
-  const width = text.length * 6 - 1;
-  return (
-    <svg aria-label={text} className={`pixel-text pixel-${size}`} role="img" shapeRendering="crispEdges" style={{ aspectRatio: `${width} / 7` }} viewBox={`0 0 ${width} 7`}>
-      <path d={path} fill="currentColor" />
-    </svg>
-  );
-}
-
 // The real chart, top to bottom: hard, soft, pairs. null is the gap between tables.
 const codeRows: Array<readonly ChartAction[] | null> = (["hard", "soft", "pairs"] as const).flatMap((section, index) => [
   ...(index ? [null] : []),
@@ -136,10 +99,6 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   return (
     <button aria-label="Skip intro" className="splash" onClick={onDone} type="button">
       <canvas aria-hidden="true" ref={canvasRef} />
-      <span className="splash-title">
-        <PixelText size="big" text="BLACKJACK" />
-        <PixelText size="small" text="SEE THE CODE" />
-      </span>
     </button>
   );
 }
