@@ -183,6 +183,26 @@ describe("drill interface", () => {
     }
   });
 
+  it("keeps sound off until asked, and remembers the choice", () => {
+    const first = render(<App />);
+    const button = screen.getByRole("button", { name: "Sound" });
+    expect(button).toHaveAttribute("aria-pressed", "false");
+    fireEvent.click(button);
+    first.unmount();
+    render(<App />);
+    expect(screen.getByRole("button", { name: "Sound" })).toHaveAttribute("aria-pressed", "true");
+  });
+
+  it("glows only for a right answer", () => {
+    const right = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: correctMove() }));
+    expect(right.container.querySelector(".right-glow")).not.toBeNull();
+    right.unmount();
+    const wrong = render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: wrongMove() }));
+    expect(wrong.container.querySelector(".right-glow")).toBeNull();
+  });
+
   it("moves on by itself after a correct answer", () => {
     vi.useFakeTimers();
     render(<App />);

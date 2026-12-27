@@ -5,6 +5,7 @@ import { answerLabel, getDecision, type Move } from "../game/strategy";
 import type { Card } from "../game/shoe";
 import CheatSheet from "./CheatSheet";
 import ProgressPanel from "./ProgressPanel";
+import { loadSound, playResult, saveSound } from "./sound";
 
 const moveChoices: Move[] = ["hit", "stand", "double", "split", "surrender"];
 // One hand is enough: the keys sit like the on-screen buttons, three on top and two below, with Space for next.
@@ -15,7 +16,7 @@ const moveKeys: Record<string, Move> = {
   h: "hit", p: "split", r: "surrender",
 };
 const keyHints: Record<Move, string> = { hit: "A · J", stand: "S · K", double: "D · L", split: "Z · M", surrender: "X · ," };
-export const AUTO_ADVANCE_MS = 350;
+export const AUTO_ADVANCE_MS = 450;
 /** A tap this soon after the chart opens is leftover spamming, not a request to move on. */
 export const MISS_GUARD_MS = 400;
 
@@ -43,19 +44,29 @@ export default function App() {
   const [session, setSession] = useState(createSession);
   const [panel, setPanel] = useState<"chart" | "progress" | null>(null);
   const [saveFailed, setSaveFailed] = useState(false);
+  const [sound, setSound] = useState(loadSound);
   const { progress, question, answer } = session;
   const { decision, item } = question;
   const correct = answer !== null && answer === decision.move;
+  // Counts right answers this visit; each new value replays the glow.
+  const [glow, setGlow] = useState(0);
   const wrong = answer !== null && !correct;
   const closePanel = useCallback(() => setPanel(null), []);
 
   const choose = useCallback((move: Move) => {
+    // Played here, inside the tap or key press, because iPhones only allow sound from one.
+    if (sound) playResult(move === decision.move);
     setSession((current) => {
       if (current.answer) return current;
       const isCorrect = move === current.question.decision.move;
       return { ...current, answer: move, progress: grade(current.progress, current.question.item.id, isCorrect, Date.now()) };
     });
-  }, []);
+  }, [sound, decision]);
+
+  useEffect(() => {
+    if (correct) setGlow((count) => count + 1);
+    else if (answer) setGlow(0);
+  }, [answer, correct]);
 
   const missedAt = useRef(0);
   const nextHand = useCallback(() => {
@@ -122,6 +133,22 @@ export default function App() {
           <span>BLACKJACK <b>TRAINER</b></span>
         </a>
         <div className="top-actions">
+          <button
+            aria-label="Sound"
+            aria-pressed={sound}
+            className="text-button sound-button"
+            onClick={() => {
+              saveSound(!sound);
+              setSound(!sound);
+              if (!sound) playResult(true);
+            }}
+            type="button"
+          >
+            <svg aria-hidden="true" fill="none" height="20" stroke="currentColor" strokeLinecap="round" strokeLinejoin="round" strokeWidth="2" viewBox="0 0 24 24" width="20">
+              <path d="M4 9h4l5-4v14l-5-4H4z" />
+              <path d={sound ? "M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12" : "M17 9.5l5 5M22 9.5l-5 5"} />
+            </svg>
+          </button>
           <button className="text-button" onClick={() => setPanel("chart")} type="button" aria-label="Open cheat sheet">Chart</button>
           <button className="text-button" onClick={() => setPanel("progress")} type="button">Progress</button>
         </div>
@@ -173,6 +200,8 @@ export default function App() {
         )}
         {saveFailed && <p className="save-warning">This browser is blocking storage, so progress isn't being saved.</p>}
       </section>
+
+      {glow > 0 && <div aria-hidden="true" className="right-glow" key={glow} />}
 
       {panel === "chart" && (
         <CheatSheet
