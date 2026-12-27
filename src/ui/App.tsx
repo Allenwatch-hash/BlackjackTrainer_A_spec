@@ -16,6 +16,8 @@ const moveKeys: Record<string, Move> = {
 };
 const hotLetter: Record<Move, string> = { hit: "h", stand: "s", double: "d", split: "p", surrender: "r" };
 export const AUTO_ADVANCE_MS = 450;
+/** On a miss, the right button flashes this long before the chart opens. */
+export const MISS_FLASH_MS = 700;
 /** A tap this soon after the chart opens is leftover spamming, not a request to move on. */
 export const MISS_GUARD_MS = 400;
 
@@ -82,16 +84,24 @@ export default function App() {
     }));
   }, []);
 
-  // A miss goes straight to the chart with the right square lit.
+  // A miss flashes the right button, then opens the chart with the right square lit.
+  const [revealed, setRevealed] = useState(false);
   useEffect(() => {
     if (!wrong) return;
-    missedAt.current = Date.now();
-    setPanel("chart");
+    const timer = window.setTimeout(() => {
+      missedAt.current = Date.now();
+      setRevealed(true);
+      setPanel("chart");
+    }, MISS_FLASH_MS);
+    return () => {
+      window.clearTimeout(timer);
+      setRevealed(false);
+    };
   }, [wrong]);
 
   const leaveMiss = useCallback(() => {
-    if (Date.now() - missedAt.current >= MISS_GUARD_MS) nextHand();
-  }, [nextHand]);
+    if (revealed && Date.now() - missedAt.current >= MISS_GUARD_MS) nextHand();
+  }, [revealed, nextHand]);
 
   // Save only after an answer, so merely opening the app never overwrites anything.
   useEffect(() => {
@@ -183,7 +193,7 @@ export default function App() {
           {correct && <p className="verdict-correct" aria-label="Correct">✓</p>}
           {!answer && <p>What do you do?</p>}
         </div>
-        {wrong ? (
+        {wrong && revealed ? (
           <div className="feedback-card" role="alert">
             <h2>Incorrect</h2>
             <p><strong>Correct move: {answerLabel(decision.move)}.</strong> {decision.reason}</p>
@@ -195,7 +205,7 @@ export default function App() {
         ) : (
           <div className="move-grid">
             {moveChoices.map((move) => (
-              <button aria-label={answerLabel(move)} className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
+              <button aria-label={answerLabel(move)} className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}${wrong && move === decision.move ? " is-answer" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
                 <HotLabel letter={hotLetter[move]} text={answerLabel(move)} />
               </button>
             ))}

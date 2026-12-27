@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "../game/progress";
 import { getDecision, answerLabel } from "../game/strategy";
 import type { Card, Rank, Suit } from "../game/shoe";
-import App, { AUTO_ADVANCE_MS, MISS_GUARD_MS } from "./App";
+import App, { AUTO_ADVANCE_MS, MISS_FLASH_MS, MISS_GUARD_MS } from "./App";
 import "./strategy-chart.css";
 
 describe("drill interface", () => {
@@ -117,9 +117,13 @@ describe("drill interface", () => {
   });
 
   it("shows incorrect feedback and highlights the asked square", () => {
+    vi.useFakeTimers();
     render(<App />);
     const id = screen.getByLabelText("Current hand").getAttribute("data-item")!;
     fireEvent.click(screen.getByRole("button", { name: wrongMove() }));
+    expect(screen.getByRole("button", { name: correctMove() })).toHaveClass("is-answer");
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(MISS_FLASH_MS));
     expect(screen.getByRole("heading", { name: "Incorrect" })).toBeInTheDocument();
     expect(screen.getByText(/Correct move:/)).toBeInTheDocument();
 
@@ -130,6 +134,7 @@ describe("drill interface", () => {
     const asked = within(dialog).getByRole("cell", { name: new RegExp(`^${title} ${row} against ${upcard}:`) });
     expect(asked).toHaveAttribute("data-highlighted", "true");
     expect(asked).toHaveClass("highlight-cell");
+    vi.useRealTimers();
   });
 
   it("saves the miss and keeps it after a reload", () => {
@@ -161,6 +166,9 @@ describe("drill interface", () => {
     const table = screen.getByLabelText("Current hand");
     const id = table.getAttribute("data-item");
     fireEvent.keyDown(window, { key: leftHand[wrongMove()] });
+    fireEvent.keyDown(window, { key: " " });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    act(() => void vi.advanceTimersByTime(MISS_FLASH_MS));
     expect(screen.getByRole("dialog", { name: "Basic strategy cheat sheet" })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: " " });
     fireEvent.keyDown(window, { key: "h" });

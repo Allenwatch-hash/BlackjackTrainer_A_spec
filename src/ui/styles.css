@@ -543,3 +543,20 @@ button {
   0%, 35% { opacity: 1; }
   100% { opacity: 0; }
 }
+
+/* Same yellow as the lit square on the chart. */
+.move-button.is-answer:disabled {
+  opacity: 1;
+  border-color: #ffeb3b;
+  background: #ffeb3b;
+  color: #000;
+  animation: answer-flash 350ms ease-in-out 2;
+}
+
+.move-button.is-answer .hot {
+  color: #000;
+}
+
+@keyframes answer-flash {
+  50% { background: #ff9a1f; border-color: #ff9a1f; }
+}
