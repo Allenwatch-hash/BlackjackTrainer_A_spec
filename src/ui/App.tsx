@@ -7,7 +7,14 @@ import CheatSheet from "./CheatSheet";
 import ProgressPanel from "./ProgressPanel";
 
 const moveChoices: Move[] = ["hit", "stand", "double", "split", "surrender"];
-const moveKeys: Record<string, Move> = { h: "hit", s: "stand", d: "double", p: "split", r: "surrender" };
+// One hand is enough: the keys sit like the on-screen buttons, three on top and two below, with Space for next.
+// Left hand: A S D / Z X. Right hand: J K L / M and comma. The first letters H, P and R work too.
+const moveKeys: Record<string, Move> = {
+  a: "hit", s: "stand", d: "double", z: "split", x: "surrender",
+  j: "hit", k: "stand", l: "double", m: "split", ",": "surrender",
+  h: "hit", p: "split", r: "surrender",
+};
+const keyHints: Record<Move, string> = { hit: "A · J", stand: "S · K", double: "D · L", split: "Z · M", surrender: "X · ," };
 export const AUTO_ADVANCE_MS = 350;
 /** A tap this soon after the chart opens is leftover spamming, not a request to move on. */
 export const MISS_GUARD_MS = 400;
@@ -159,6 +166,7 @@ export default function App() {
             {moveChoices.map((move) => (
               <button className={`move-button move-${move}${correct && move === answer ? " is-correct" : ""}`} disabled={answer !== null} key={move} onClick={() => choose(move)} type="button">
                 {answerLabel(move)}
+                <kbd aria-hidden="true">{keyHints[move]}</kbd>
               </button>
             ))}
           </div>

@@ -160,7 +160,7 @@ describe("drill interface", () => {
     render(<App />);
     const table = screen.getByLabelText("Current hand");
     const id = table.getAttribute("data-item");
-    fireEvent.keyDown(window, { key: wrongMove() === "Surrender" ? "r" : wrongMove() === "Split" ? "p" : wrongMove()[0] });
+    fireEvent.keyDown(window, { key: leftHand[wrongMove()] });
     expect(screen.getByRole("dialog", { name: "Basic strategy cheat sheet" })).toBeInTheDocument();
     fireEvent.keyDown(window, { key: " " });
     fireEvent.keyDown(window, { key: "h" });
@@ -170,6 +170,17 @@ describe("drill interface", () => {
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
     expect(table.getAttribute("data-item")).not.toBe(id);
     vi.useRealTimers();
+  });
+
+  it.each([["left", "a s d z x"], ["right", "j k l m ,"]])("can be played with the %s hand", (_hand, keys) => {
+    for (const [index, key] of keys.split(" ").entries()) {
+      localStorage.clear();
+      const view = render(<App />);
+      const right = moves.indexOf(correctMove());
+      fireEvent.keyDown(window, { key });
+      expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).correct).toBe(Number(index === right));
+      view.unmount();
+    }
   });
 
   it("moves on by itself after a correct answer", () => {
@@ -185,6 +196,7 @@ describe("drill interface", () => {
 });
 
 const moves = ["Hit", "Stand", "Double", "Split", "Surrender"];
+const leftHand: Record<string, string> = { Hit: "a", Stand: "s", Double: "d", Split: "z", Surrender: "x" };
 
 function correctMove(): string {
   const cards = screen.getAllByRole("img", { name: /Player card/ }).map((element) => parseCard(element.getAttribute("aria-label")!));

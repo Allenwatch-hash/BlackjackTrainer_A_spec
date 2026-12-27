@@ -510,3 +510,17 @@ button {
   color: var(--muted);
   font-size: 12px;
 }
+
+/* Key hints only where there is a mouse, and so most likely a keyboard. */
+.move-button kbd {
+  display: none;
+}
+
+@media (hover: hover) and (pointer: fine) {
+  .move-button kbd {
+    display: block;
+    margin-top: 3px;
+    color: var(--muted);
+    font: 500 11px ui-monospace, monospace;
+  }
+}
