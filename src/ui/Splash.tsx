@@ -1,6 +1,7 @@
 import { useEffect, useRef } from "react";
+import { basicStrategy, chartRows, type ChartAction } from "../data/basicStrategy";
 
-export const SPLASH_MS = 2600;
+export const SPLASH_MS = 3200;
 
 // A 5x7 pixel font, only the letters the splash needs. Drawn here so it works offline.
 const glyphs: Record<string, string> = {
@@ -37,32 +38,23 @@ function PixelText({ text, size }: { text: string; size: "big" | "small" }) {
   );
 }
 
-// 3.5" disk: g = body, d = shutter and hole, w = label, l = label lines.
-const floppy = [
-  "gggggggggggggg..",
-  "gggddddddddddgg.",
-  "gggddddddggddggg",
-  "gggddddddggddggg",
-  "gggddddddggddggg",
-  "gggddddddddddggg",
-  "gggggggggggggggg",
-  "gggggggggggggggg",
-  "ggwwwwwwwwwwwwgg",
-  "ggwllllllllllwgg",
-  "ggwwwwwwwwwwwwgg",
-  "ggwllllllllwwwgg",
-  "ggwwwwwwwwwwwwgg",
-  "ggwllllllwwwwwgg",
-  "gdwwwwwwwwwwwwdg",
-  "gggggggggggggggg",
-];
-const floppyColors = { g: "#1fbf5b", d: "#04210f", w: "#d8ffe4", l: "#2f8f5b" };
+// The real chart, top to bottom: hard, soft, pairs. null is the gap between tables.
+const codeRows: Array<readonly ChartAction[] | null> = (["hard", "soft", "pairs"] as const).flatMap((section, index) => [
+  ...(index ? [null] : []),
+  ...chartRows[section].map((row) => basicStrategy[section][row] as readonly ChartAction[]),
+]);
 
-function useMatrixRain() {
+// Brighter means "do more than the default", so the chart's shapes show up in one colour.
+const shade: Record<ChartAction, string> = {
+  H: "#17663a", N: "#17663a", S: "#2bd96b", D: "#d8ffe4", Ds: "#d8ffe4", Y: "#d8ffe4", "Y/N": "#8dffba", SUR: "#d8ffe4",
+};
+
+/** Letters rain down and lock into place, left to right, until the chart is standing there. */
+function useCodeRain() {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   useEffect(() => {
     const canvas = canvasRef.current;
-    if (!canvas || window.matchMedia?.("(prefers-reduced-motion: reduce)").matches) return;
+    if (!canvas) return;
     let context: CanvasRenderingContext2D | null = null;
     try {
       context = canvas.getContext("2d");
@@ -71,31 +63,60 @@ function useMatrixRain() {
     }
     if (!context) return;
     const paint = context;
-    const cell = 14;
-    canvas.width = canvas.clientWidth;
-    canvas.height = canvas.clientHeight;
-    const drops = Array.from({ length: Math.ceil(canvas.width / cell) }, () => -Math.floor(Math.random() * 30));
-    const symbols = "01A23456789JQK♠♥♦♣";
-    const step = () => {
-      paint.fillStyle = "rgba(0, 0, 0, 0.16)";
-      paint.fillRect(0, 0, canvas.width, canvas.height);
-      paint.font = `${cell}px ui-monospace, monospace`;
-      paint.fillStyle = "#2bd96b";
-      drops.forEach((drop, column) => {
-        paint.fillText(symbols[Math.floor(Math.random() * symbols.length)], column * cell, drop * cell);
-        drops[column] = drop * cell > canvas.height && Math.random() > 0.9 ? 0 : drop + 1;
-      });
+    const ratio = window.devicePixelRatio || 1;
+    const width = canvas.clientWidth;
+    const height = canvas.clientHeight;
+    canvas.width = width * ratio;
+    canvas.height = height * ratio;
+    paint.scale(ratio, ratio);
+    paint.textAlign = "center";
+    paint.textBaseline = "middle";
+
+    const cellHeight = height / codeRows.length;
+    const cellWidth = Math.min(width / 10, cellHeight * 2);
+    const margin = (width - cellWidth * 10) / 2;
+    const font = `700 ${Math.min(14, cellHeight * 0.85)}px ui-monospace, monospace`;
+    const cells = codeRows.flatMap((actions, row) =>
+      (actions ?? []).map((action, column) => ({
+        action,
+        x: margin + (column + 0.5) * cellWidth,
+        y: (row + 0.5) * cellHeight,
+        lands: 500 + column * 120 + row * 18 + Math.random() * 260,
+      })),
+    );
+    const noise = ["H", "S", "D", "Y", "N"];
+    const still = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
+    const start = performance.now();
+    let frame = 0;
+
+    const draw = () => {
+      const time = still ? SPLASH_MS : performance.now() - start;
+      paint.clearRect(0, 0, width, height);
+      paint.font = font;
+      for (const cell of cells) {
+        const wait = cell.lands - time;
+        if (wait <= 0) {
+          // A short white flash as each letter locks.
+          paint.fillStyle = wait > -90 ? "#ffffff" : shade[cell.action];
+          paint.fillText(cell.action, cell.x, cell.y);
+          continue;
+        }
+        const head = cell.y - wait * 0.5;
+        for (let trail = 0; trail < 4; trail += 1) {
+          paint.fillStyle = `rgba(43, 217, 107, ${0.55 - trail * 0.15})`;
+          paint.fillText(noise[Math.floor(Math.random() * noise.length)], cell.x, head - trail * cellHeight);
+        }
+      }
+      if (!still) frame = window.requestAnimationFrame(draw);
     };
-    // Run some frames up front so the screen is already raining when it appears.
-    for (let frame = 0; frame < 60; frame += 1) step();
-    const timer = window.setInterval(step, 55);
-    return () => window.clearInterval(timer);
+    draw();
+    return () => window.cancelAnimationFrame(frame);
   }, []);
   return canvasRef;
 }
 
 export default function Splash({ onDone }: { onDone: () => void }) {
-  const canvasRef = useMatrixRain();
+  const canvasRef = useCodeRain();
   useEffect(() => {
     const timer = window.setTimeout(onDone, SPLASH_MS);
     const skip = (event: KeyboardEvent) => {
@@ -113,14 +134,9 @@ export default function Splash({ onDone }: { onDone: () => void }) {
   return (
     <button aria-label="Skip intro" className="splash" onClick={onDone} type="button">
       <canvas aria-hidden="true" ref={canvasRef} />
-      <span className="splash-box">
-        <svg aria-hidden="true" className="floppy" shapeRendering="crispEdges" viewBox="0 0 16 16">
-          {Object.entries(floppyColors).map(([key, color]) => <path d={pixels(floppy, key)} fill={color} key={key} />)}
-        </svg>
+      <span className="splash-title">
         <PixelText size="big" text="BLACKJACK" />
-        <PixelText size="small" text="PROGRAM TRAINER" />
-        <span aria-hidden="true" className="load-bar"><i /></span>
-        <span className="splash-hint">TAP OR PRESS A KEY</span>
+        <PixelText size="small" text="SEE THE CODE" />
       </span>
     </button>
   );

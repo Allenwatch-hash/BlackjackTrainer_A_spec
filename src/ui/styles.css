@@ -565,37 +565,29 @@ button {
   position: fixed;
   inset: 0;
   width: 100%;
-  display: grid;
-  place-items: center;
-  padding: 0;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 18px;
+  padding: calc(18px + env(safe-area-inset-top)) 16px calc(18px + env(safe-area-inset-bottom));
   border: 0;
   background: #000;
   color: #3dfc84;
 }
 
 .splash canvas {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  opacity: 0.45;
+  flex: 1;
+  min-height: 0;
+  width: min(420px, 100%);
 }
 
-.splash-box {
-  position: relative;
-  width: min(320px, 86vw);
+.splash-title {
+  width: min(260px, 70%);
   display: grid;
   justify-items: center;
-  gap: 16px;
-  padding: 26px 20px;
-  border: 4px solid #1fbf5b;
-  background: #000;
-  box-shadow: 0 0 0 4px #000, 0 0 28px #1fbf5b55;
-}
-
-.floppy {
-  width: 112px;
-  height: 112px;
+  gap: 10px;
+  opacity: 0;
+  animation: title-in 500ms ease-in 1.7s forwards;
 }
 
 .pixel-text {
@@ -607,36 +599,14 @@ button {
 }
 
 .pixel-small {
-  width: 82%;
+  width: 64%;
   color: #d8ffe4;
 }
 
-.load-bar {
-  width: 100%;
-  height: 16px;
-  padding: 2px;
-  border: 2px solid #1fbf5b;
-}
-
-/* Fills in ten chunky steps, like an old loader. */
-.load-bar i {
-  display: block;
-  height: 100%;
-  background: #3dfc84;
-  animation: load 2.3s steps(10, end) forwards;
-}
-
-@keyframes load {
-  from { width: 0; }
-  to { width: 100%; }
-}
-
-.splash-hint {
-  font: 11px ui-monospace, monospace;
-  letter-spacing: 0.14em;
-  color: #2f8f5b;
+@keyframes title-in {
+  to { opacity: 1; }
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .load-bar i { animation: none; width: 100%; }
+  .splash-title { animation: none; opacity: 1; }
 }
