@@ -524,3 +524,9 @@ button {
     font: 500 11px ui-monospace, monospace;
   }
 }
+
+/* Sit flush with the bottom of the chart so rows don't peek out underneath. */
+.miss-bar {
+  bottom: calc(-16px - env(safe-area-inset-bottom));
+  padding-bottom: calc(14px + env(safe-area-inset-bottom));
+}
