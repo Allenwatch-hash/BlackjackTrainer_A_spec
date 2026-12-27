@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import { dealItem, drillItems, itemsById, type DrillItem } from "../game/items";
 import { emptyProgress, grade, loadProgress, pickNext, saveProgress, type Progress } from "../game/progress";
 import { answerLabel, getDecision, type Move } from "../game/strategy";
@@ -8,7 +8,9 @@ import ProgressPanel from "./ProgressPanel";
 
 const moveChoices: Move[] = ["hit", "stand", "double", "split", "surrender"];
 const moveKeys: Record<string, Move> = { h: "hit", s: "stand", d: "double", p: "split", r: "surrender" };
-export const AUTO_ADVANCE_MS = 900;
+export const AUTO_ADVANCE_MS = 350;
+/** A tap this soon after the chart opens is leftover spamming, not a request to move on. */
+export const MISS_GUARD_MS = 400;
 
 function createQuestion(progress: Progress, lastId?: string) {
   const item: DrillItem = itemsById.get(pickNext(progress, Date.now(), Math.random, lastId))!;
@@ -48,13 +50,26 @@ export default function App() {
     });
   }, []);
 
+  const missedAt = useRef(0);
   const nextHand = useCallback(() => {
+    setPanel(null);
     setSession((current) => ({
       progress: current.progress,
       question: createQuestion(current.progress, current.question.item.id),
       answer: null,
     }));
   }, []);
+
+  // A miss goes straight to the chart with the right square lit.
+  useEffect(() => {
+    if (!wrong) return;
+    missedAt.current = Date.now();
+    setPanel("chart");
+  }, [wrong]);
+
+  const leaveMiss = useCallback(() => {
+    if (Date.now() - missedAt.current >= MISS_GUARD_MS) nextHand();
+  }, [nextHand]);
 
   // Save only after an answer, so merely opening the app never overwrites anything.
   useEffect(() => {
@@ -69,18 +84,18 @@ export default function App() {
 
   useEffect(() => {
     const listener = (event: KeyboardEvent) => {
-      if (panel || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
+      if (panel === "progress" || event.repeat || event.metaKey || event.ctrlKey || event.altKey) return;
       const move = moveKeys[event.key.toLowerCase()];
-      if (move && !answer) choose(move);
-      // A focused button already handles Enter and Space itself.
+      if (move && !answer && !panel) choose(move);
+      // Only Space or Enter leaves a miss, so mashing move keys cannot skip past it.
       else if (wrong && (event.key === "Enter" || event.key === " ") && !(event.target instanceof HTMLButtonElement)) {
         event.preventDefault();
-        nextHand();
+        leaveMiss();
       }
     };
     window.addEventListener("keydown", listener);
     return () => window.removeEventListener("keydown", listener);
-  }, [panel, answer, wrong, choose, nextHand]);
+  }, [panel, answer, wrong, choose, leaveMiss]);
 
   function reset() {
     const fresh = emptyProgress();
@@ -111,7 +126,7 @@ export default function App() {
         <div><span>Squares seen</span><strong>{Object.keys(progress.items).length}<i>/{drillItems.length}</i></strong></div>
       </div>
 
-      <section aria-label="Current hand" className={`table-card${correct ? " is-correct" : ""}`} data-item={item.id}>
+      <section aria-label="Current hand" className="table-card" data-item={item.id}>
         <div className="hand-group">
           <span className="hand-label">DEALER SHOWS</span>
           <div className="cards"><PlayingCard card={question.dealer} label="Dealer upcard" /></div>
@@ -127,7 +142,7 @@ export default function App() {
 
       <section aria-label="Your move" className="decision-area">
         <div aria-live="polite" className="verdict">
-          {correct && <p className="verdict-correct">✓ Correct</p>}
+          {correct && <p className="verdict-correct" aria-label="Correct">✓</p>}
           {!answer && <p>What do you do?</p>}
         </div>
         {wrong ? (
@@ -151,7 +166,13 @@ export default function App() {
         {saveFailed && <p className="save-warning">This browser is blocking storage, so progress isn't being saved.</p>}
       </section>
 
-      {panel === "chart" && <CheatSheet highlighted={highlighted} onClose={closePanel} />}
+      {panel === "chart" && (
+        <CheatSheet
+          highlighted={highlighted}
+          miss={wrong ? { answer: answerLabel(decision.move), hand: `${item.section === "surrender" ? "surrender" : item.section} ${item.row} vs ${item.dealer}`, onNext: leaveMiss } : undefined}
+          onClose={closePanel}
+        />
+      )}
       {panel === "progress" && <ProgressPanel onClose={closePanel} onReset={reset} progress={progress} />}
     </main>
   );

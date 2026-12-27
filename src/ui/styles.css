@@ -475,19 +475,38 @@ button {
   .decision-area { min-height: 154px; }
 }
 
-.table-card.is-correct {
-  border-color: #3ecf75;
-  box-shadow: 0 0 18px #3ecf7555;
-}
-
 .verdict .verdict-correct {
-  color: #3ecf75;
-  font-size: 18px;
+  color: #5fae80;
 }
 
 .move-button.is-correct:disabled {
   opacity: 1;
-  border-color: #3ecf75;
-  background: #3ecf75;
-  color: #06210f;
+  border-color: #3f8a61;
+  background: #1f4a33;
+  color: #e8f5ee;
+}
+
+.miss-bar {
+  position: sticky;
+  bottom: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0 2px;
+  background: #000;
+}
+
+.miss-bar p {
+  margin: 0;
+  display: grid;
+}
+
+.miss-bar strong {
+  font-size: 18px;
+}
+
+.miss-bar span {
+  color: var(--muted);
+  font-size: 12px;
 }

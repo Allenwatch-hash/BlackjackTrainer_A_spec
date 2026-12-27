@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from "vitest";
 import { STORAGE_KEY } from "../game/progress";
 import { getDecision, answerLabel } from "../game/strategy";
 import type { Card, Rank, Suit } from "../game/shoe";
-import App, { AUTO_ADVANCE_MS } from "./App";
+import App, { AUTO_ADVANCE_MS, MISS_GUARD_MS } from "./App";
 import "./strategy-chart.css";
 
 describe("drill interface", () => {
@@ -153,6 +153,23 @@ describe("drill interface", () => {
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).hands).toBe(1);
     fireEvent.click(screen.getByRole("button", { name: "Tap again to erase everything" }));
     expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).hands).toBe(0);
+  });
+
+  it("opens the chart on a miss, ignores mashing, and moves on with Space", () => {
+    vi.useFakeTimers();
+    render(<App />);
+    const table = screen.getByLabelText("Current hand");
+    const id = table.getAttribute("data-item");
+    fireEvent.keyDown(window, { key: wrongMove() === "Surrender" ? "r" : wrongMove() === "Split" ? "p" : wrongMove()[0] });
+    expect(screen.getByRole("dialog", { name: "Basic strategy cheat sheet" })).toBeInTheDocument();
+    fireEvent.keyDown(window, { key: " " });
+    fireEvent.keyDown(window, { key: "h" });
+    expect(table.getAttribute("data-item")).toBe(id);
+    act(() => void vi.advanceTimersByTime(MISS_GUARD_MS));
+    fireEvent.keyDown(window, { key: " " });
+    expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+    expect(table.getAttribute("data-item")).not.toBe(id);
+    vi.useRealTimers();
   });
 
   it("moves on by itself after a correct answer", () => {

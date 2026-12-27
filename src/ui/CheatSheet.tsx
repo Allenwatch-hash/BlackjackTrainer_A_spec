@@ -23,9 +23,11 @@ const sectionTitles: Record<ChartSection, string> = {
 
 export default function CheatSheet({
   highlighted,
+  miss,
   onClose,
 }: {
   highlighted?: CellReference[];
+  miss?: { answer: string; hand: string; onNext: () => void };
   onClose: () => void;
 }) {
   const sections: ChartSection[] = ["hard", "soft", "pairs", "surrender"];
@@ -34,6 +36,11 @@ export default function CheatSheet({
   const [fit, setFit] = useState<CheatSheetFit>({ mode: "fit", scale: 1 });
 
   useEscape(onClose);
+
+  // On a phone the chart scrolls, so bring the lit square into view.
+  useLayoutEffect(() => {
+    if (fit.mode === "scroll") contentRef.current?.querySelector('[data-highlighted="true"]')?.scrollIntoView?.({ block: "center" });
+  }, [fit.mode]);
 
   useLayoutEffect(() => {
     const panel = panelRef.current;
@@ -149,6 +156,12 @@ export default function CheatSheet({
           </div>
           <p className="keyline"><b>H</b> Hit <b>S</b> Stand <b>D</b> Double or hit <b>Ds</b> Double or stand <b>Y</b> Split <b>N</b> Don’t split <b>Y/N</b> Split only with DAS <b>SUR</b> Surrender</p>
           <p className="insurance-note"><strong>INSURANCE / EVEN MONEY</strong> DON'T TAKE</p>
+          {miss && (
+            <div className="miss-bar">
+              <p><strong>{miss.answer}</strong> <span>{miss.hand}</span></p>
+              <button className="next-button" onClick={miss.onNext} type="button">Next hand →</button>
+            </div>
+          )}
         </div>
       </section>
     </div>
