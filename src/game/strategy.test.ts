@@ -15,7 +15,7 @@ function dealer(column: string): Card {
 describe("strategy resolution", () => {
   it("maps every chart cell through its coordinate without dropping a cell", () => {
     const cells = availableChartCells();
-    expect(cells).toHaveLength(310);
+    expect(cells).toHaveLength(320);
     for (const { section, row, dealer: upcard, action } of cells) {
       const columnIndex = dealerColumns.indexOf(upcard);
       expect(getChartCell(section, row, upcard)).toBe(basicStrategy[section][row][columnIndex]);
@@ -42,23 +42,31 @@ describe("strategy resolution", () => {
     expect(decision.cellAction).toBe("N");
   });
 
-  it("applies every surrender cell only to the initial two-card hard hand", () => {
-    for (const column of dealerColumns) {
-      const sixteen = getDecision([card("10"), card("6", "♥")], dealer(column));
-      const fifteen = getDecision([card("10"), card("5", "♥")], dealer(column));
-      const fourteen = getDecision([card("10"), card("4", "♥")], dealer(column));
-      const expectedMove = (total: string) => {
-        if (getChartCell("surrender", total, column) === "SUR") return "surrender";
-        const action = getChartCell("hard", total, column);
-        return action === "S" ? "stand" : action === "D" ? "double" : "hit";
-      };
-      expect(sixteen.move).toBe(expectedMove("16"));
-      expect(fifteen.move).toBe(expectedMove("15"));
-      expect(fourteen.move).toBe(expectedMove("14"));
+  it("surrenders exactly the charted hands", () => {
+    const hands: Array<[string, Card[], string[]]> = [
+      ["hard 17", [card("10"), card("7", "♥")], ["A"]],
+      ["hard 16", [card("10"), card("6", "♥")], ["9", "10", "A"]],
+      ["hard 15", [card("10"), card("5", "♥")], ["10", "A"]],
+      ["8,8", [card("8"), card("8", "♥")], ["A"]],
+      ["hard 14", [card("10"), card("4", "♥")], []],
+      ["7,7", [card("7"), card("7", "♥")], []],
+      ["soft 17", [card("A"), card("6", "♥")], []],
+    ];
+    for (const [name, hand, upcards] of hands) {
+      const surrendered = dealerColumns.filter((column) => getDecision(hand, dealer(column)).move === "surrender");
+      expect(surrendered, name).toEqual(upcards);
     }
-    const pair = getDecision([card("8"), card("8", "♥")], dealer("10"));
-    expect(pair.move).toBe("split");
-    expect(getDecision([card("A"), card("5", "♥")], dealer("10")).move).not.toBe("surrender");
+  });
+
+  it("splits 8,8 against an Ace when surrender is not offered", () => {
+    const noSurrender: RuleOptions = { das: true, surrender: false, doubleAllowed: true };
+    expect(getDecision([card("8"), card("8", "♥")], dealer("A"), noSurrender).move).toBe("split");
+  });
+
+  it("never doubles or surrenders after a third card", () => {
+    expect(getDecision([card("9"), card("4"), card("3")], dealer("10")).move).toBe("hit");
+    expect(getDecision([card("9"), card("6"), card("2")], dealer("A")).move).toBe("stand");
+    expect(getDecision([card("4"), card("4"), card("3")], dealer("6")).move).toBe("hit");
   });
 
   it("falls back to the hard-total chart when surrender is disabled", () => {

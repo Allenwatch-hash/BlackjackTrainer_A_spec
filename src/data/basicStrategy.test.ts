@@ -1,47 +1,46 @@
 import { describe, expect, it } from "vitest";
-import { basicStrategy, dealerColumns, getChartCell, type ChartSection } from "./basicStrategy";
+import { basicStrategy, chartRows, type ChartSection } from "./basicStrategy";
 
-describe("Allen basic strategy matrix", () => {
-  it.each(["hard", "soft", "pairs", "surrender"] as const)("%s includes every transcription cell", (section) => {
-    const rows = basicStrategy[section];
-    expect(Object.keys(rows).length).toBe(section === "hard" || section === "pairs" ? 10 : section === "soft" ? 8 : 3);
-    for (const [row, actions] of Object.entries(rows)) {
-      expect(actions).toHaveLength(10);
-      actions.forEach((action, index) => {
-        expect(getChartCell(section, row, dealerColumns[index])).toBe(action);
-      });
-    }
-  });
+// Blackjack Apprenticeship H17, typed out in the printed order. Columns: 2 3 4 5 6 7 8 9 10 A
+const printed: Record<ChartSection, string> = {
+  hard: `17 S S S S S S S S S S
+16 S S S S S H H H H H
+15 S S S S S H H H H H
+14 S S S S S H H H H H
+13 S S S S S H H H H H
+12 H H S S S H H H H H
+11 D D D D D D D D D D
+10 D D D D D D D D H H
+9 H D D D D H H H H H
+8 H H H H H H H H H H`,
+  soft: `A,9 S S S S S S S S S S
+A,8 S S S S Ds S S S S S
+A,7 Ds Ds Ds Ds Ds S S H H H
+A,6 H D D D D H H H H H
+A,5 H H D D D H H H H H
+A,4 H H D D D H H H H H
+A,3 H H H D D H H H H H
+A,2 H H H D D H H H H H`,
+  pairs: `A,A Y Y Y Y Y Y Y Y Y Y
+T,T N N N N N N N N N N
+9,9 Y Y Y Y Y N Y Y N N
+8,8 Y Y Y Y Y Y Y Y Y Y
+7,7 Y Y Y Y Y Y N N N N
+6,6 Y/N Y Y Y Y N N N N N
+5,5 N N N N N N N N N N
+4,4 N N N Y/N Y/N N N N N N
+3,3 Y/N Y/N Y Y Y Y N N N N
+2,2 Y/N Y/N Y Y Y Y N N N N`,
+  surrender: `17 - - - - - - - - - SUR
+16 - - - - - - - SUR SUR SUR
+15 - - - - - - - - SUR SUR
+8,8 - - - - - - - - - SUR`,
+};
 
-  it("contains only the chart key and the blank surrender marker", () => {
-    const allowed = new Set(["H", "S", "D", "Ds", "Y", "N", "Y/N", "SUR", "-"]);
-    for (const rows of Object.values(basicStrategy)) {
-      for (const actions of Object.values(rows)) {
-        for (const action of actions) expect(allowed.has(action)).toBe(true);
-      }
-    }
-  });
-
-  it("contains exactly the four approved chart sections and 310 cells", () => {
-    const sections = Object.keys(basicStrategy) as ChartSection[];
-    expect(sections).toEqual(["hard", "soft", "pairs", "surrender"]);
-    expect(sections.reduce((sum, section) => sum + Object.values(basicStrategy[section]).flat().length, 0)).toBe(310);
-  });
-
-  it("matches the complete verified H17 transcription", () => {
-    const text = Object.entries(basicStrategy)
-      .map(([section, rows]) => `${section}\n${Object.entries(rows).map(([row, actions]) => `${row}:${actions.join(",")}`).join("\n")}`)
-      .join("\n");
-    let fingerprint = 0xcbf29ce484222325n;
-    for (const character of text) {
-      fingerprint ^= BigInt(character.charCodeAt(0));
-      fingerprint = (fingerprint * 0x100000001b3n) & 0xffffffffffffffffn;
-    }
-    expect(fingerprint.toString(16).padStart(16, "0")).toBe("8f6fd822b0508b7a");
-  });
-
-  it("uses only the declared dealer columns", () => {
-    expect(dealerColumns).toEqual(["2", "3", "4", "5", "6", "7", "8", "9", "10", "A"]);
-    expect(getChartCell("hard", "8", "A")).toBe("H");
+describe("Blackjack Apprenticeship H17 chart", () => {
+  it.each(["hard", "soft", "pairs", "surrender"] as const)("%s matches the printed chart, in printed order", (section) => {
+    const actual = chartRows[section].map((row) => `${row} ${basicStrategy[section][row].join(" ")}`).join("\n");
+    expect(actual).toBe(printed[section]);
+    expect(Object.keys(basicStrategy[section])).toHaveLength(chartRows[section].length);
   });
 });

@@ -22,7 +22,7 @@ export const basicStrategy: Readonly<Record<ChartSection, StrategyRows>> = {
   soft: {
     "A,9": ["S", "S", "S", "S", "S", "S", "S", "S", "S", "S"],
     "A,8": ["S", "S", "S", "S", "Ds", "S", "S", "S", "S", "S"],
-    "A,7": ["Ds", "Ds", "Ds", "Ds", "Ds", "S", "H", "H", "H", "H"],
+    "A,7": ["Ds", "Ds", "Ds", "Ds", "Ds", "S", "S", "H", "H", "H"],
     "A,6": ["H", "D", "D", "D", "D", "H", "H", "H", "H", "H"],
     "A,5": ["H", "H", "D", "D", "D", "H", "H", "H", "H", "H"],
     "A,4": ["H", "H", "D", "D", "D", "H", "H", "H", "H", "H"],
@@ -42,10 +42,19 @@ export const basicStrategy: Readonly<Record<ChartSection, StrategyRows>> = {
     "2,2": ["Y/N", "Y/N", "Y", "Y", "Y", "Y", "N", "N", "N", "N"],
   },
   surrender: {
+    "17": ["-", "-", "-", "-", "-", "-", "-", "-", "-", "SUR"],
     "16": ["-", "-", "-", "-", "-", "-", "-", "SUR", "SUR", "SUR"],
-    "15": ["-", "-", "-", "-", "-", "-", "-", "-", "SUR", "-"],
-    "14": ["-", "-", "-", "-", "-", "-", "-", "-", "-", "-"],
+    "15": ["-", "-", "-", "-", "-", "-", "-", "-", "SUR", "SUR"],
+    "8,8": ["-", "-", "-", "-", "-", "-", "-", "-", "-", "SUR"],
   },
+};
+
+// Display order, matching the printed chart. Object.keys() would sort the numeric rows ascending.
+export const chartRows: Readonly<Record<ChartSection, readonly string[]>> = {
+  hard: ["17", "16", "15", "14", "13", "12", "11", "10", "9", "8"],
+  soft: ["A,9", "A,8", "A,7", "A,6", "A,5", "A,4", "A,3", "A,2"],
+  pairs: ["A,A", "T,T", "9,9", "8,8", "7,7", "6,6", "5,5", "4,4", "3,3", "2,2"],
+  surrender: ["17", "16", "15", "8,8"],
 };
 
 export function getChartCell(

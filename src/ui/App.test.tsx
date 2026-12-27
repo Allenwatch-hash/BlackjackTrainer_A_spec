@@ -1,11 +1,14 @@
-import { fireEvent, render, screen, within } from "@testing-library/react";
-import { describe, expect, it } from "vitest";
+import { act, fireEvent, render, screen, within } from "@testing-library/react";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import { STORAGE_KEY } from "../game/progress";
 import { getDecision, answerLabel } from "../game/strategy";
 import type { Card, Rank, Suit } from "../game/shoe";
-import App from "./App";
+import App, { AUTO_ADVANCE_MS } from "./App";
 import "./strategy-chart.css";
 
 describe("drill interface", () => {
+  beforeEach(() => localStorage.clear());
+
   it("keeps the home link within the hosted app path", () => {
     render(<App />);
     expect(screen.getByRole("link", { name: "Blackjack Trainer home" })).toHaveAttribute("href", "./");
@@ -19,7 +22,7 @@ describe("drill interface", () => {
     expect(screen.getByRole("dialog", { name: "Basic strategy cheat sheet" })).toBeInTheDocument();
     const dialog = screen.getByRole("dialog", { name: "Basic strategy cheat sheet" });
     expect(within(dialog).getAllByRole("table")).toHaveLength(4);
-    expect(within(dialog).getAllByRole("row")).toHaveLength(31 + 4);
+    expect(within(dialog).getAllByRole("row")).toHaveLength(32 + 4);
     expect([...dialog.querySelectorAll(".strategy-block h3")].map((heading) => heading.textContent)).toEqual([
       "Hard totals",
       "Soft totals",
@@ -113,39 +116,69 @@ describe("drill interface", () => {
     }
   });
 
-  it("keeps the Tips drawer empty", () => {
+  it("shows incorrect feedback and highlights the asked square", () => {
     render(<App />);
-    fireEvent.click(screen.getByRole("button", { name: /Tips/ }));
-    expect(screen.getByRole("dialog", { name: "Tips drawer" })).toBeInTheDocument();
-    expect(screen.getByLabelText("No tips available")).toHaveTextContent("Tips are not available yet.");
-  });
-
-  it("shows incorrect feedback, the correct move, and highlights the corresponding cell", () => {
-    render(<App />);
-    const initialCards = screen.getByLabelText("Current hand").textContent;
-    const playerCards = screen.getAllByRole("img", { name: /Player card/ }).map((element) => parseCard(element.getAttribute("aria-label")!));
-    const dealerCard = parseCard(screen.getByRole("img", { name: /Dealer upcard/ }).getAttribute("aria-label")!);
-    const decision = getDecision([playerCards[0], playerCards[1]], dealerCard);
-    const correctMove = answerLabel(decision.move);
-    const wrongMove = ["Hit", "Stand", "Double", "Split", "Surrender"].find((move) => move !== correctMove);
-    expect(wrongMove).toBeDefined();
-    fireEvent.click(screen.getByRole("button", { name: wrongMove! }));
+    const id = screen.getByLabelText("Current hand").getAttribute("data-item")!;
+    fireEvent.click(screen.getByRole("button", { name: wrongMove() }));
     expect(screen.getByRole("heading", { name: "Incorrect" })).toBeInTheDocument();
     expect(screen.getByText(/Correct move:/)).toBeInTheDocument();
 
     fireEvent.click(screen.getByRole("button", { name: "Open cheat sheet" }));
     const dialog = screen.getByRole("dialog", { name: "Basic strategy cheat sheet" });
-    const highlighted = dialog.querySelector('[data-highlighted="true"]');
-    expect(highlighted).toBeInTheDocument();
-    expect(highlighted).toHaveAttribute(
-      "aria-label",
-      `${{ hard: "Hard totals", soft: "Soft totals", pairs: "Pair splitting", surrender: "Surrender" }[decision.cell.section]} ${decision.cell.row} against ${decision.cell.dealer}: ${decision.cellAction}`,
-    );
-    expect(highlighted).toHaveClass("highlight-cell");
-    fireEvent.click(screen.getByRole("button", { name: "Close cheat sheet" }));
-    expect(screen.getByLabelText("Current hand").textContent).toBe(initialCards);
+    const [section, row, upcard] = id.split(":");
+    const title = { hard: "Hard totals", soft: "Soft totals", pairs: "Pair splitting", surrender: "Surrender" }[section as "hard"];
+    const asked = within(dialog).getByRole("cell", { name: new RegExp(`^${title} ${row} against ${upcard}:`) });
+    expect(asked).toHaveAttribute("data-highlighted", "true");
+    expect(asked).toHaveClass("highlight-cell");
+  });
+
+  it("saves the miss and keeps it after a reload", () => {
+    const first = render(<App />);
+    const id = screen.getByLabelText("Current hand").getAttribute("data-item")!;
+    fireEvent.click(screen.getByRole("button", { name: wrongMove() }));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).items[id].misses).toBe(1);
+    first.unmount();
+
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: "Progress" }));
+    const dialog = screen.getByRole("dialog", { name: "Your progress" });
+    expect(within(dialog).getByText(/missed 1×/)).toBeInTheDocument();
+  });
+
+  it("needs a second tap to reset progress", () => {
+    render(<App />);
+    fireEvent.click(screen.getByRole("button", { name: wrongMove() }));
+    fireEvent.click(screen.getByRole("button", { name: "Progress" }));
+    fireEvent.click(screen.getByRole("button", { name: "Reset progress" }));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).hands).toBe(1);
+    fireEvent.click(screen.getByRole("button", { name: "Tap again to erase everything" }));
+    expect(JSON.parse(localStorage.getItem(STORAGE_KEY)!).hands).toBe(0);
+  });
+
+  it("moves on by itself after a correct answer", () => {
+    vi.useFakeTimers();
+    render(<App />);
+    const table = screen.getByLabelText("Current hand");
+    const id = table.getAttribute("data-item");
+    fireEvent.click(screen.getByRole("button", { name: correctMove() }));
+    act(() => void vi.advanceTimersByTime(AUTO_ADVANCE_MS));
+    expect(table.getAttribute("data-item")).not.toBe(id);
+    vi.useRealTimers();
   });
 });
+
+const moves = ["Hit", "Stand", "Double", "Split", "Surrender"];
+
+function correctMove(): string {
+  const cards = screen.getAllByRole("img", { name: /Player card/ }).map((element) => parseCard(element.getAttribute("aria-label")!));
+  const upcard = parseCard(screen.getByRole("img", { name: /Dealer upcard/ }).getAttribute("aria-label")!);
+  return answerLabel(getDecision(cards, upcard).move);
+}
+
+function wrongMove(): string {
+  const right = correctMove();
+  return moves.find((move) => move !== right)!;
+}
 
 function parseCard(label: string): Card {
   const encoded = label.slice(label.lastIndexOf(" ") + 1);

@@ -83,23 +83,27 @@ function makeDecision(
 }
 
 export function getDecision(
-  player: readonly [Card, Card],
+  player: readonly Card[],
   dealer: Card,
   rules: RuleOptions = defaultRules,
 ): StrategyDecision {
   const dealerColumn = dealerColumnFor(dealer);
   const dealerIndex = dealerColumns.indexOf(dealerColumn);
+  // Splitting, surrender and doubling are only offered on the first two cards.
+  const firstTwo = player.length === 2;
+  const allowed: RuleOptions = { ...rules, doubleAllowed: rules.doubleAllowed && firstTwo, surrender: rules.surrender && firstTwo };
   const playerRanks = player.map(rankForStrategy);
-  const pairRow = playerRanks[0] === playerRanks[1] ? `${playerRanks[0]},${playerRanks[1]}` : undefined;
+  const pairRow = firstTwo && playerRanks[0] === playerRanks[1] ? `${playerRanks[0]},${playerRanks[1]}` : undefined;
   const { total, soft } = handTotal(player);
-  const otherCard = player.find((card) => card.rank !== "A");
-  const softRow = player.some((card) => card.rank === "A") && otherCard
-    ? `A,${rankForStrategy(otherCard)}`
-    : undefined;
+  const softRow = soft ? `A,${total - 11}` : undefined;
   const pairAction = pairRow ? getChartCell("pairs", pairRow, dealerColumn) : undefined;
   const hardFallback = basicStrategy.hard[String(Math.min(total, 17))]?.[dealerIndex] ?? "H";
-  const hardAction = hardFallback === "D" && !rules.doubleAllowed ? "H" : hardFallback;
+  const hardAction = hardFallback === "D" && !allowed.doubleAllowed ? "H" : hardFallback;
   const handLabel = player.map((card) => card.rank).join(" + ");
+
+  if (allowed.surrender && pairRow === "8,8" && getChartCell("surrender", pairRow, dealerColumn) === "SUR") {
+    return makeDecision("surrender", "surrender", pairRow, dealerColumn, "SUR", handLabel, "Surrender comes before splitting, and 8,8 against an Ace is a surrender.");
+  }
 
   if (pairRow && pairAction === "Y") {
     return makeDecision("split", "pairs", pairRow, dealerColumn, pairAction, handLabel, "This is a pair, so the pair decision is checked first. This cell says to split.");
@@ -111,10 +115,10 @@ export function getDecision(
     return makeDecision("hit", "pairs", pairRow, dealerColumn, pairAction, handLabel, "This pair cell needs DAS to split. Without DAS, the v1 fallback is to hit.");
   }
 
-  if (rules.surrender && !soft && total >= 14 && total <= 16) {
+  if (allowed.surrender && !pairRow && !soft && total >= 15 && total <= 17) {
     const surrenderAction = getChartCell("surrender", String(total), dealerColumn) ?? "-";
     if (surrenderAction === "SUR") {
-      return makeDecision("surrender", "surrender", String(total), dealerColumn, surrenderAction, handLabel, "This hard total is in the late-surrender range, and this dealer upcard has a surrender entry.");
+      return makeDecision("surrender", "surrender", String(total), dealerColumn, surrenderAction, handLabel, "This is a hard total with a late-surrender entry against this upcard.");
     }
   }
 
@@ -126,12 +130,12 @@ export function getDecision(
     if (total >= 18) {
       return makeDecision("stand", "pairs", pairRow, dealerColumn, pairAction, handLabel, reason);
     }
-    return makeDecision(moveFor(hardAction, rules), "hard", String(Math.min(total, 17)), dealerColumn, hardAction, handLabel, reason);
+    return makeDecision(moveFor(hardAction, allowed), "hard", String(Math.min(total, 17)), dealerColumn, hardAction, handLabel, reason);
   }
 
   if (soft && softRow && basicStrategy.soft[softRow]) {
     const action = getChartCell("soft", softRow, dealerColumn) ?? "S";
-    return makeDecision(moveFor(action, rules), "soft", softRow, dealerColumn, action, handLabel, "This hand has a usable Ace, so the soft-total row applies.");
+    return makeDecision(moveFor(action, allowed), "soft", softRow, dealerColumn, action, handLabel, "This hand has a usable Ace, so the soft-total row applies.");
   }
 
   if (total >= 18) {
@@ -143,7 +147,7 @@ export function getDecision(
   }
   const row = String(total);
   const action = getChartCell("hard", row, dealerColumn) ?? "H";
-  return makeDecision(moveFor(action, rules), "hard", row, dealerColumn, action, handLabel, "No split or surrender applies, so use the hard-total row.");
+  return makeDecision(moveFor(action, allowed), "hard", row, dealerColumn, action, handLabel, "No split or surrender applies, so use the hard-total row.");
 }
 
 export function answerLabel(move: Move): string {
@@ -154,17 +158,6 @@ export function answerLabel(move: Move): string {
     split: "Split",
     surrender: "Surrender",
   }[move];
-}
-
-export function feedbackReason(decision: StrategyDecision): string {
-  const actionDescription: Record<Move, string> = {
-    hit: "Hit — take another card.",
-    stand: "Stand — take no more cards.",
-    double: "Double — double the wager and take one card.",
-    split: "Split — play the pair as two hands.",
-    surrender: "Surrender — give up the hand under the late-surrender rule.",
-  };
-  return `${actionDescription[decision.move]} ${decision.reason}`;
 }
 
 export function availableChartCells(): Array<{ section: ChartSection; row: string; dealer: DealerColumn; action: ChartCellAction }> {
