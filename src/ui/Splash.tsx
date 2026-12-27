@@ -76,7 +76,7 @@ function useMatrixRain() {
     canvas.height = canvas.clientHeight;
     const drops = Array.from({ length: Math.ceil(canvas.width / cell) }, () => -Math.floor(Math.random() * 30));
     const symbols = "01A23456789JQK♠♥♦♣";
-    const timer = window.setInterval(() => {
+    const step = () => {
       paint.fillStyle = "rgba(0, 0, 0, 0.16)";
       paint.fillRect(0, 0, canvas.width, canvas.height);
       paint.font = `${cell}px ui-monospace, monospace`;
@@ -85,7 +85,10 @@ function useMatrixRain() {
         paint.fillText(symbols[Math.floor(Math.random() * symbols.length)], column * cell, drop * cell);
         drops[column] = drop * cell > canvas.height && Math.random() > 0.9 ? 0 : drop + 1;
       });
-    }, 55);
+    };
+    // Run some frames up front so the screen is already raining when it appears.
+    for (let frame = 0; frame < 60; frame += 1) step();
+    const timer = window.setInterval(step, 55);
     return () => window.clearInterval(timer);
   }, []);
   return canvasRef;
