@@ -20,6 +20,6 @@ Do not mark this test passed until it has been run on a physical iPhone against 
 - Drill accepts an answer and advances to another hand: pending
 - Reload keeps progress and missed hands: pending
 - After one online launch, the app opens and drills in Airplane Mode: pending
-- Home Screen icon shows the card-and-spade art: pending
+- Home Screen icon shows the two-card blackjack art: pending
 - Cheat sheet opens and closes: pending
 - Incorrect answer shows feedback and the cheat sheet highlights the correct cell: pending
